@@ -6,6 +6,9 @@ var ICON_HOME = "󱤃"
 var ICON_GRID_IMPORT = "󱤭"
 var ICON_GRID_EXPORT = "󱤬"
 var ICON_UNKNOWN = "󱤂"     // md-home_battery_outline
+var ICON_ENERGY = "󱐋"      // md-lightning_bolt
+var ICON_TEMPERATURE = "󰔏"
+var ICON_INFO = "󰋽"
 
 // Below this a reading is noise, not a flow worth naming.
 var IDLE_WATTS = 50

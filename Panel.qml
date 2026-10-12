@@ -277,17 +277,20 @@ Panel {
           visible: !root.settingsOpen && root.storage !== null
 
           StatRow {
+            icon: Model.ICON_ENERGY
             name: "Stored"
             value: root.storage && root.live
               ? Model.formatEnergy(root.storage.capacityWh * root.live.soc / 100) + " of " + Model.formatEnergy(root.storage.capacityWh)
               : ""
           }
           StatRow {
+            icon: Model.ICON_TEMPERATURE
             name: "Temperature"
             visible: !!root.storage && root.storage.temperature !== null
             value: root.storage && root.storage.temperature !== null ? root.storage.temperature.toFixed(1) + " °C" : ""
           }
           StatRow {
+            icon: Model.ICON_INFO
             name: "Model"
             visible: !!root.storage && root.storage.model !== ""
             value: root.storage ? root.storage.model : ""
