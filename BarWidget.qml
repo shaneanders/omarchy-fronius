@@ -11,6 +11,9 @@ import "Model.js" as Model
 // the popup (left click):
 //   { "id": "rxvt.fronius", "host": "192.168.4.102" }
 //
+// Optional: "reservePercent" (the battery's minimum SOC, so the discharge
+// estimate counts down to it rather than to 0%) and "pollSeconds".
+//
 // Middle click refreshes immediately.
 BarWidget {
   id: root
@@ -18,15 +21,32 @@ BarWidget {
 
   readonly property string host: setting("host", "")
   readonly property int pollSeconds: setting("pollSeconds", 30)
+  readonly property real reservePercent: setting("reservePercent", 0)
+
+  // Battery power swings with every kettle and cloud, so the time estimate
+  // works from the average over this window rather than the latest reading.
+  readonly property int averageWindowMs: 5 * 60 * 1000
 
   property var state: null
+  property var storage: null
+  property var powerSamples: []
+  readonly property var estimate: state && storage
+    ? Model.estimate(state.soc, storage.capacityWh, Model.averageWatts(powerSamples), reservePercent)
+    : null
   property string error: host === "" ? "no inverter address set" : ""
+
+  function get(path, onDone) {
+    var xhr = new XMLHttpRequest()
+    xhr.onreadystatechange = function() {
+      if (xhr.readyState === XMLHttpRequest.DONE) onDone(xhr)
+    }
+    xhr.open("GET", "http://" + root.host + "/solar_api/v1/" + path)
+    xhr.send()
+  }
 
   function refresh() {
     if (root.host === "") return
-    var xhr = new XMLHttpRequest()
-    xhr.onreadystatechange = function() {
-      if (xhr.readyState !== XMLHttpRequest.DONE) return
+    get("GetPowerFlowRealtimeData.fcgi", function(xhr) {
       if (xhr.status !== 200) {
         root.error = xhr.status === 0 ? "unreachable" : "HTTP " + xhr.status
         return
@@ -36,11 +56,16 @@ BarWidget {
         root.error = "no battery SOC in response"
         return
       }
+      root.powerSamples = Model.pushSample(root.powerSamples, Date.now(), parsed.batteryPower, root.averageWindowMs)
       root.state = parsed
       root.error = ""
-    }
-    xhr.open("GET", "http://" + root.host + "/solar_api/v1/GetPowerFlowRealtimeData.fcgi")
-    xhr.send()
+    })
+    // Capacity and temperature are extras: the widget still works without them.
+    get("GetStorageRealtimeData.cgi?Scope=System", function(xhr) {
+      if (xhr.status !== 200) return
+      var parsed = Model.parseStorage(xhr.responseText)
+      if (parsed) root.storage = parsed
+    })
   }
 
   function saveHost(value) {
@@ -56,6 +81,8 @@ BarWidget {
     // Applied locally first so the widget switches inverters on the click
     // itself; the shell.json write comes back through the bar as the same value.
     root.state = null
+    root.storage = null
+    root.powerSamples = []
     root.settings = entry
     if (root.bar && root.bar.shell && typeof root.bar.shell.updateEntryInline === "function")
       root.bar.shell.updateEntryInline(root.moduleName, entry)
@@ -126,7 +153,7 @@ BarWidget {
     text: Model.label(root.error === "" ? root.state : null)
     dimmed: root.error !== ""
     // Suppressed while the popup is open, since it shows the same detail.
-    tooltipText: root.opened ? "" : Model.tooltip(root.state, root.error)
+    tooltipText: root.opened ? "" : Model.tooltip(root.state, root.error, root.estimate, root.reservePercent)
 
     onPressed: function(b) {
       if (b === Qt.MiddleButton) root.refresh()
