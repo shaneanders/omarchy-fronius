@@ -160,8 +160,10 @@ BarWidget {
     bar: root.bar
     text: Model.label(root.error === "" ? root.state : null)
     dimmed: root.error !== ""
-    // Suppressed while the popup is open, since it shows the same detail.
-    tooltipText: root.opened ? "" : Model.tooltip(root.state, root.error, root.estimate, root.reservePercent)
+    // No hover text: the bar's tooltip appears too high and then jumps into
+    // place, and the built-in panel widgets leave it off too. The panel is the
+    // detail view.
+    tooltipText: ""
 
     onPressed: function(b) {
       if (b === Qt.MiddleButton) root.refresh()
