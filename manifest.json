@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "id": "rxvt.fronius",
+  "name": "Fronius",
+  "version": "1.0.0",
+  "author": "Shane",
+  "description": "Read-only Fronius inverter stats",
+  "kinds": [
+    "bar-widget"
+  ],
+  "entryPoints": {
+    "barWidget": "BarWidget.qml"
+  },
+  "barWidget": {
+    "displayName": "Fronius",
+    "description": "Battery charge from a Fronius inverter",
+    "category": "Info",
+    "allowMultiple": false
+  }
+}
