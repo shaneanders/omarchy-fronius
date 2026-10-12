@@ -42,3 +42,11 @@ function tooltip(state, error) {
     : "idle"
   return "Battery " + state.soc.toFixed(1) + "%, " + flow
 }
+
+// Accepts what a person is likely to paste ("192.168.4.102",
+// "http://inverter.lan/", "10.0.0.5:8080") and returns the bare host[:port],
+// or "" when it doesn't look like an address.
+function normalizeHost(text) {
+  var host = String(text || "").trim().replace(/^https?:\/\//i, "").replace(/\/+$/, "")
+  return /^[A-Za-z0-9.-]+(:\d{1,5})?$/.test(host) ? host : ""
+}

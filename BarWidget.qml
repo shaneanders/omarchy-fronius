@@ -7,7 +7,8 @@ import "Model.js" as Model
 // Read-only battery charge from a Fronius inverter, via the Solar API v1
 // (GET only; nothing here can change inverter settings).
 //
-// Configure the inverter address inline in shell.json:
+// The inverter address is stored inline in shell.json, and can be set from
+// the popup (left click):
 //   { "id": "rxvt.fronius", "host": "192.168.4.102" }
 //
 // Middle click refreshes immediately.
@@ -19,7 +20,7 @@ BarWidget {
   readonly property int pollSeconds: setting("pollSeconds", 30)
 
   property var state: null
-  property string error: host === "" ? "set \"host\" in shell.json" : ""
+  property string error: host === "" ? "no inverter address set" : ""
 
   function refresh() {
     if (root.host === "") return
@@ -42,11 +43,65 @@ BarWidget {
     xhr.send()
   }
 
-  onHostChanged: refresh()
+  function saveHost(value) {
+    if (value === root.host) {
+      refresh()
+      return
+    }
+
+    var entry = { id: root.moduleName }
+    for (var key in root.settings) if (key !== "id") entry[key] = root.settings[key]
+    entry.host = value
+
+    // Applied locally first so the widget switches inverters on the click
+    // itself; the shell.json write comes back through the bar as the same value.
+    root.state = null
+    root.settings = entry
+    if (root.bar && root.bar.shell && typeof root.bar.shell.updateEntryInline === "function")
+      root.bar.shell.updateEntryInline(root.moduleName, entry)
+  }
+
+  onHostChanged: {
+    root.error = host === "" ? "no inverter address set" : ""
+    refresh()
+  }
   Component.onCompleted: refresh()
+
+  // ---- Popup. Shape contract for shell.summon/hide/toggle routing:
+  //      Bar.findPanelWidget requires open/close/opened on the bar-widget root.
+  readonly property bool opened: panelLoader.item ? panelLoader.item.opened === true : false
+  readonly property bool popoutSwitchClosing: panelLoader.item ? panelLoader.item.popoutSwitchClosing === true : false
+
+  function open() { if (panelLoader.item) panelLoader.item.open() }
+  function close() { if (panelLoader.item) panelLoader.item.close() }
+  function togglePanel() { if (panelLoader.item) panelLoader.item.toggle() }
+  function closeForPopoutSwitch() { if (panelLoader.item) panelLoader.item.closeForPopoutSwitch() }
+
+  function injectPanel() {
+    var target = panelLoader.item
+    if (!target) return
+    target.bar = root.bar
+    target.settings = root.settings
+    target.anchorItem = button
+    target.hostWidget = root
+  }
+
+  onBarChanged: injectPanel()
+  onSettingsChanged: injectPanel()
 
   implicitWidth: button.implicitWidth
   implicitHeight: button.implicitHeight
+
+  Loader {
+    id: panelLoader
+    active: true
+    source: Qt.resolvedUrl("Panel.qml")
+    visible: false
+    onLoaded: {
+      root.injectPanel()
+      Qt.callLater(root.injectPanel)
+    }
+  }
 
   Timer {
     interval: Math.max(5, root.pollSeconds) * 1000
@@ -59,6 +114,9 @@ BarWidget {
     target: "rxvt.fronius"
 
     function refresh(): void { root.broadcast("refresh") }
+    function open(): void { root.open() }
+    function close(): void { root.close() }
+    function toggle(): void { root.togglePanel() }
   }
 
   WidgetButton {
@@ -67,10 +125,12 @@ BarWidget {
     bar: root.bar
     text: Model.label(root.error === "" ? root.state : null)
     dimmed: root.error !== ""
-    tooltipText: Model.tooltip(root.state, root.error)
+    // Suppressed while the popup is open, since it shows the same detail.
+    tooltipText: root.opened ? "" : Model.tooltip(root.state, root.error)
 
     onPressed: function(b) {
       if (b === Qt.MiddleButton) root.refresh()
+      else root.togglePanel()
     }
   }
 }
