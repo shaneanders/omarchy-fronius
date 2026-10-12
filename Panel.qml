@@ -3,8 +3,9 @@ import qs.Commons
 import qs.Ui
 import "Model.js" as Model
 
-// Popup for the Fronius widget: current reading plus the inverter address.
-// BarWidget owns the data and the setting; this only shows and edits them.
+// Popup for the Fronius widget: current readings, with the settings (inverter
+// address, reserve) on a second page behind the gear. BarWidget owns the data
+// and the settings; this only shows and edits them.
 Panel {
   id: root
   moduleName: "rxvt.fronius"
@@ -17,13 +18,28 @@ Panel {
   readonly property var barIdentity: hostWidget || root
 
   property string invalidText: ""
+  property bool settingsOpen: false
+
+  function resetFields() {
+    hostField.text = hostWidget ? hostWidget.host : ""
+    reserveField.text = hostWidget && hostWidget.reservePercent > 0 ? String(hostWidget.reservePercent) : ""
+    invalidText = ""
+  }
 
   function open() {
-    hostField.text = hostWidget ? hostWidget.host : ""
-    invalidText = ""
+    resetFields()
+    // An unconfigured widget has nothing else to show, so open on settings.
+    settingsOpen = hostField.text === ""
     root.controller.show()
-    // An unconfigured widget has nothing else to do, so go straight to typing.
-    if (hostField.text === "") Qt.callLater(function() { hostField.forceActiveFocus() })
+    if (settingsOpen) Qt.callLater(function() { hostField.forceActiveFocus() })
+  }
+
+  function showSettings(show) {
+    resetFields()
+    settingsOpen = show
+    // Hidden fields keep focus otherwise, swallowing the panel's keys.
+    if (show) hostField.forceActiveFocus()
+    else keyCatcher.forceActiveFocus()
   }
 
   function switchPanel(direction) {
@@ -38,10 +54,16 @@ Panel {
       invalidText = "Enter an IP address or hostname"
       return
     }
+    var reserve = Model.normalizeReserve(reserveField.text)
+    if (reserve < 0) {
+      invalidText = "Reserve must be a percentage below 100"
+      return
+    }
     invalidText = ""
     hostField.text = host
-    if (hostWidget) hostWidget.saveHost(host)
-    keyCatcher.forceActiveFocus()
+    reserveField.text = reserve > 0 ? String(reserve) : ""
+    if (hostWidget) hostWidget.saveSettings({ host: host, reservePercent: reserve })
+    showSettings(false)
   }
 
   readonly property color foreground: root.bar ? root.bar.foreground : Color.foreground
@@ -60,6 +82,44 @@ Panel {
     var eta = Model.estimateText(hostWidget.estimate, hostWidget.reservePercent)
     if (eta) parts.push(eta)
     return parts.join(" · ")
+  }
+
+  // Esc undoes edits and hands keys back to the panel; Enter saves both fields.
+  function fieldKey(event) {
+    if (event.key === Qt.Key_Escape) {
+      resetFields()
+      keyCatcher.forceActiveFocus()
+      event.accepted = true
+    } else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
+      save()
+      event.accepted = true
+    }
+  }
+
+  // Fixed-width label beside an input, so the fields line up.
+  component SettingRow: Item {
+    property string name: ""
+    default property alias field: fieldHolder.data
+    width: parent ? parent.width : 0
+    implicitHeight: fieldHolder.childrenRect.height
+
+    Text {
+      id: settingName
+      width: Style.space(90)
+      anchors.verticalCenter: parent.verticalCenter
+      textFormat: Text.PlainText
+      text: parent.name
+      color: Qt.darker(root.foreground, 1.3)
+      font.family: root.fontFamily
+      font.pixelSize: Style.font.body
+    }
+
+    Item {
+      id: fieldHolder
+      anchors.left: settingName.right
+      anchors.right: parent.right
+      height: childrenRect.height
+    }
   }
 
   // Label on the left, value on the right; the icon column lines values up
@@ -118,12 +178,14 @@ Panel {
     PanelKeyCatcher {
       id: keyCatcher
       anchors.fill: parent
-      blocked: hostField.activeFocus
-      onReturnRequested: hostField.forceActiveFocus()
-      onCloseRequested: root.close()
+      blocked: hostField.activeFocus || reserveField.activeFocus
+      onReturnRequested: if (root.settingsOpen) hostField.forceActiveFocus()
+      // Esc backs out of the settings page before it closes the panel.
+      onCloseRequested: root.settingsOpen ? root.showSettings(false) : root.close()
       onTabRequested: function(direction) { root.switchPanel(direction) }
       onTextKey: function(t) {
         if ((t === "r" || t === "R") && root.hostWidget) root.hostWidget.refresh()
+        else if (t === "s" || t === "S") root.showSettings(!root.settingsOpen)
       }
 
       Column {
@@ -131,12 +193,30 @@ Panel {
         width: parent.width
         spacing: Style.space(10)
 
-        Text {
-          textFormat: Text.PlainText
-          text: Model.label(root.live)
-          color: root.foreground
-          font.family: root.fontFamily
-          font.pixelSize: Style.font.display
+        Item {
+          width: parent.width
+          implicitHeight: Math.max(heroText.implicitHeight, settingsButton.height)
+
+          Text {
+            id: heroText
+            anchors.verticalCenter: parent.verticalCenter
+            textFormat: Text.PlainText
+            text: Model.label(root.live)
+            color: root.foreground
+            font.family: root.fontFamily
+            font.pixelSize: Style.font.display
+          }
+
+          PanelActionButton {
+            id: settingsButton
+            anchors.right: parent.right
+            anchors.top: parent.top
+            iconText: root.settingsOpen ? "󰅖" : "󰒓"
+            tooltipText: root.settingsOpen ? "Back (Esc)" : "Settings (s)"
+            foreground: root.foreground
+            fontFamily: root.fontFamily
+            onClicked: root.showSettings(!root.settingsOpen)
+          }
         }
 
         Text {
@@ -162,10 +242,10 @@ Panel {
           font.bold: true
         }
 
-        PanelSeparator { width: parent.width; foreground: root.foreground; visible: root.live !== null }
+        PanelSeparator { width: parent.width; foreground: root.foreground; visible: !root.settingsOpen && root.live !== null }
 
         PanelSectionHeader {
-          visible: root.live !== null
+          visible: !root.settingsOpen && root.live !== null
           text: "POWER FLOW"
           foreground: root.foreground
           fontFamily: root.fontFamily
@@ -174,7 +254,7 @@ Panel {
         Column {
           width: parent.width
           spacing: Style.space(4)
-          visible: root.live !== null
+          visible: !root.settingsOpen && root.live !== null
 
           StatRow { icon: Model.ICON_SOLAR; name: "Solar"; value: root.live ? Model.formatPower(root.live.solarPower) : "" }
           StatRow { icon: Model.ICON_BATTERY; name: "Battery"; value: root.live ? Model.batteryFlow(root.live) : "" }
@@ -182,10 +262,10 @@ Panel {
           StatRow { icon: Model.gridIcon(root.live); name: "Grid"; value: root.live ? Model.gridFlow(root.live) : "" }
         }
 
-        PanelSeparator { width: parent.width; foreground: root.foreground; visible: root.storage !== null }
+        PanelSeparator { width: parent.width; foreground: root.foreground; visible: !root.settingsOpen && root.storage !== null }
 
         PanelSectionHeader {
-          visible: root.storage !== null
+          visible: !root.settingsOpen && root.storage !== null
           text: "BATTERY"
           foreground: root.foreground
           fontFamily: root.fontFamily
@@ -194,7 +274,7 @@ Panel {
         Column {
           width: parent.width
           spacing: Style.space(4)
-          visible: root.storage !== null
+          visible: !root.settingsOpen && root.storage !== null
 
           StatRow {
             name: "Stored"
@@ -214,45 +294,68 @@ Panel {
           }
         }
 
-        PanelSeparator { width: parent.width; foreground: root.foreground }
+        PanelSeparator { width: parent.width; foreground: root.foreground; visible: root.settingsOpen }
 
         PanelSectionHeader {
-          text: "INVERTER ADDRESS"
+          visible: root.settingsOpen
+          text: "SETTINGS"
           foreground: root.foreground
           fontFamily: root.fontFamily
         }
 
-        Row {
-          width: parent.width
-          spacing: Style.space(8)
+        SettingRow {
+          visible: root.settingsOpen
+          name: "Inverter"
 
           TextField {
             id: hostField
-            width: parent.width - saveButton.width - parent.spacing
+            width: parent.width
             placeholderText: "192.168.1.50"
             foreground: root.foreground
             font.family: root.fontFamily
-
-            Keys.onPressed: function(event) {
-              if (event.key === Qt.Key_Escape) {
-                hostField.text = root.hostWidget ? root.hostWidget.host : ""
-                root.invalidText = ""
-                keyCatcher.forceActiveFocus()
-                event.accepted = true
-              } else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
-                root.save()
-                event.accepted = true
-              }
-            }
+            KeyNavigation.tab: reserveField
+            Keys.onPressed: function(event) { root.fieldKey(event) }
           }
+        }
+
+        SettingRow {
+          visible: root.settingsOpen
+          name: "Reserve %"
+
+          TextField {
+            id: reserveField
+            width: parent.width
+            placeholderText: "0"
+            foreground: root.foreground
+            font.family: root.fontFamily
+            KeyNavigation.backtab: hostField
+            Keys.onPressed: function(event) { root.fieldKey(event) }
+          }
+        }
+
+        Text {
+          width: parent.width
+          textFormat: Text.PlainText
+          wrapMode: Text.Wrap
+          visible: root.settingsOpen
+          text: "Minimum charge set on the inverter. The discharge estimate counts down to it."
+          color: Qt.darker(root.foreground, 1.4)
+          font.family: root.fontFamily
+          font.pixelSize: Style.font.caption
+        }
+
+        Item {
+          visible: root.settingsOpen
+          width: parent.width
+          implicitHeight: saveButton.implicitHeight
 
           Button {
             id: saveButton
+            anchors.right: parent.right
             text: "Save"
             bordered: true
             foreground: root.foreground
             fontFamily: root.fontFamily
-            anchors.verticalCenter: hostField.verticalCenter
             onClicked: root.save()
           }
         }

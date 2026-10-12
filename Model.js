@@ -168,3 +168,12 @@ function normalizeHost(text) {
   var host = String(text || "").trim().replace(/^https?:\/\//i, "").replace(/\/+$/, "")
   return /^[A-Za-z0-9.-]+(:\d{1,5})?$/.test(host) ? host : ""
 }
+
+// "5", "5%", " 12.5 " -> 5, 5, 12.5. Returns -1 unless 0 <= value < 100.
+function normalizeReserve(text) {
+  var trimmed = String(text === undefined || text === null ? "" : text).trim().replace(/%$/, "").trim()
+  if (trimmed === "") return 0
+  if (!/^\d+(\.\d+)?$/.test(trimmed)) return -1
+  var value = parseFloat(trimmed)
+  return value < 100 ? value : -1
+}

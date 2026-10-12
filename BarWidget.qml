@@ -7,12 +7,13 @@ import "Model.js" as Model
 // Read-only battery charge from a Fronius inverter, via the Solar API v1
 // (GET only; nothing here can change inverter settings).
 //
-// The inverter address is stored inline in shell.json, and can be set from
-// the popup (left click):
-//   { "id": "rxvt.fronius", "host": "192.168.4.102" }
+// Settings are stored inline in shell.json, and can be set from the popup
+// (left click):
+//   { "id": "rxvt.fronius", "host": "192.168.4.102", "reservePercent": 5 }
 //
-// Optional: "reservePercent" (the battery's minimum SOC, so the discharge
-// estimate counts down to it rather than to 0%) and "pollSeconds".
+// reservePercent is the battery's minimum SOC as set on the inverter, so the
+// discharge estimate counts down to it rather than to 0%. Also optional:
+// "pollSeconds".
 //
 // Middle click refreshes immediately.
 BarWidget {
@@ -68,21 +69,28 @@ BarWidget {
     })
   }
 
-  function saveHost(value) {
-    if (value === root.host) {
+  // Merges `changes` into this widget's shell.json entry. Applied locally first
+  // so the widget reacts on the click itself; the shell.json write comes back
+  // through the bar as the same value.
+  function saveSettings(changes) {
+    var entry = { id: root.moduleName }
+    var changed = false
+    for (var key in root.settings) if (key !== "id") entry[key] = root.settings[key]
+    for (var name in changes) {
+      if (entry[name] !== changes[name]) changed = true
+      entry[name] = changes[name]
+    }
+    if (!changed) {
       refresh()
       return
     }
 
-    var entry = { id: root.moduleName }
-    for (var key in root.settings) if (key !== "id") entry[key] = root.settings[key]
-    entry.host = value
-
-    // Applied locally first so the widget switches inverters on the click
-    // itself; the shell.json write comes back through the bar as the same value.
-    root.state = null
-    root.storage = null
-    root.powerSamples = []
+    // Readings from the old inverter mean nothing for a new one.
+    if (changes.host !== undefined && changes.host !== root.host) {
+      root.state = null
+      root.storage = null
+      root.powerSamples = []
+    }
     root.settings = entry
     if (root.bar && root.bar.shell && typeof root.bar.shell.updateEntryInline === "function")
       root.bar.shell.updateEntryInline(root.moduleName, entry)
