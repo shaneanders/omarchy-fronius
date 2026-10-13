@@ -154,11 +154,18 @@ BarWidget {
     function toggle(): void { root.togglePanel() }
   }
 
-  WidgetButton {
+  // BarIconButton rather than a plain WidgetButton so the glyph and digits
+  // render at the bar's icon size and baseline, lining up with the icons
+  // around it. Same approach as the built-in power widget's percentage.
+  // A vertical bar has no room for the number, so it gets the icon alone.
+  BarIconButton {
     id: button
     anchors.fill: parent
     bar: root.bar
-    text: Model.label(root.error === "" ? root.state : null)
+    text: root.vertical
+      ? Model.barIcon(root.error === "" ? root.state : null)
+      : Model.label(root.error === "" ? root.state : null)
+    slotSize: Style.bar.iconSlot * (root.vertical ? 1 : 2)
     dimmed: root.error !== ""
     // No hover text: the bar's tooltip appears too high and then jumps into
     // place, and the built-in panel widgets leave it off too. The panel is the

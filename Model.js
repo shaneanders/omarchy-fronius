@@ -145,6 +145,10 @@ function estimateText(est, reservePercent) {
   return (reservePercent > 0 ? "At " + target + " in " : "Empty in ") + formatDuration(est.minutes)
 }
 
+function barIcon(state) {
+  return state ? ICON_BATTERY : ICON_UNKNOWN
+}
+
 function label(state) {
   if (!state) return ICON_UNKNOWN + " --"
   return ICON_BATTERY + " " + Math.round(state.soc) + "%"
