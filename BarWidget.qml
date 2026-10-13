@@ -12,10 +12,12 @@ import "Model.js" as Model
 //   { "id": "rxvt.fronius", "host": "192.168.4.102", "reservePercent": 5 }
 //
 // reservePercent is the battery's minimum SOC as set on the inverter, so the
-// discharge estimate counts down to it rather than to 0%. Also optional:
+// discharge estimate counts down to it rather than to 0%. showPercentage
+// (off by default) puts the charge beside the bar icon. Also optional:
 // "pollSeconds".
 //
-// Middle click refreshes immediately.
+// Middle click refreshes immediately; right click toggles the percentage,
+// as on the built-in power widget.
 BarWidget {
   id: root
   moduleName: "rxvt.fronius"
@@ -23,6 +25,7 @@ BarWidget {
   readonly property string host: setting("host", "")
   readonly property int pollSeconds: setting("pollSeconds", 30)
   readonly property real reservePercent: setting("reservePercent", 0)
+  readonly property bool showPercentage: setting("showPercentage", false) === true
 
   // Battery power swings with every kettle and cloud, so the time estimate
   // works from the average over this window rather than the latest reading.
@@ -152,6 +155,7 @@ BarWidget {
     function open(): void { root.open() }
     function close(): void { root.close() }
     function toggle(): void { root.togglePanel() }
+    function togglePercentage(): void { root.saveSettings({ showPercentage: !root.showPercentage }) }
   }
 
   // BarIconButton rather than a plain WidgetButton so the glyph and digits
@@ -160,12 +164,13 @@ BarWidget {
   // A vertical bar has no room for the number, so it gets the icon alone.
   BarIconButton {
     id: button
+    readonly property bool withPercentage: root.showPercentage && !root.vertical
     anchors.fill: parent
     bar: root.bar
-    text: root.vertical
-      ? Model.barIcon(root.error === "" ? root.state : null)
-      : Model.label(root.error === "" ? root.state : null)
-    slotSize: Style.bar.iconSlot * (root.vertical ? 1 : 2)
+    text: withPercentage
+      ? Model.label(root.error === "" ? root.state : null)
+      : Model.barIcon(root.error === "" ? root.state : null)
+    slotSize: Style.bar.iconSlot * (withPercentage ? 2 : 1)
     dimmed: root.error !== ""
     // No hover text: the bar's tooltip appears too high and then jumps into
     // place, and the built-in panel widgets leave it off too. The panel is the
@@ -174,6 +179,7 @@ BarWidget {
 
     onPressed: function(b) {
       if (b === Qt.MiddleButton) root.refresh()
+      else if (b === Qt.RightButton) root.saveSettings({ showPercentage: !root.showPercentage })
       else root.togglePanel()
     }
   }

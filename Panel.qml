@@ -347,6 +347,18 @@ Panel {
           font.pixelSize: Style.font.caption
         }
 
+        // Applies straight away, like the bar's right click, rather than
+        // waiting for Save.
+        Toggle {
+          visible: root.settingsOpen
+          width: parent.width
+          label: "Show percentage in bar"
+          checked: root.hostWidget ? root.hostWidget.showPercentage : false
+          foreground: root.foreground
+          fontFamily: root.fontFamily
+          onClicked: if (root.hostWidget) root.hostWidget.saveSettings({ showPercentage: !root.hostWidget.showPercentage })
+        }
+
         Item {
           visible: root.settingsOpen
           width: parent.width
