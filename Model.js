@@ -1,7 +1,7 @@
 // Pure helpers, kept free of QML so they can be tested under Node.
 
 var ICON_BATTERY = "󱤁"     // md-home_battery: not the laptop battery glyph
-var ICON_SOLAR = "󰩓"
+var ICON_SOLAR = "󰖨"     // md-white_balance_sunny
 var ICON_HOME = "󱤃"
 var ICON_GRID_IMPORT = "󱤭"
 var ICON_GRID_EXPORT = "󱤬"
