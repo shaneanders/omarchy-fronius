@@ -8,7 +8,7 @@ import "Model.js" as Model
 // and the settings; this only shows and edits them.
 Panel {
   id: root
-  moduleName: "rxvt.fronius"
+  moduleName: "shaneanders.fronius"
   manageIpc: false
 
   property var anchorItem: null
