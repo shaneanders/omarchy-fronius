@@ -3,7 +3,8 @@
   "id": "shaneanders.fronius",
   "name": "Fronius",
   "version": "1.0.0",
-  "author": "Shane",
+  "author": "Shane Anderson",
+  "license": "MIT",
   "description": "Read-only Fronius inverter stats",
   "kinds": [
     "bar-widget"

@@ -9,7 +9,7 @@ import "Model.js" as Model
 //
 // Settings are stored inline in shell.json, and can be set from the popup
 // (left click):
-//   { "id": "shaneanders.fronius", "host": "192.168.4.102", "reservePercent": 5 }
+//   { "id": "shaneanders.fronius", "host": "192.168.1.50", "reservePercent": 5 }
 //
 // reservePercent is the battery's minimum SOC as set on the inverter, so the
 // discharge estimate counts down to it rather than to 0%. showPercentage

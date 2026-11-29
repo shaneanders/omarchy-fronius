@@ -1,0 +1,33 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  manifest:
+    name: Manifest and layout
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: scripts/check-manifest.sh
+
+  qmllint:
+    name: QML lint (Omarchy Quattro shell)
+    runs-on: ubuntu-latest
+    container: archlinux:latest
+    # Depends on upstream Omarchy and Arch's Qt/Quickshell packages, so it
+    # reports without blocking until it has proven stable.
+    continue-on-error: true
+    steps:
+      - name: Install Qt and Quickshell
+        run: pacman -Syu --noconfirm --needed git qt6-declarative quickshell
+      - uses: actions/checkout@v4
+      - name: Fetch the Omarchy shell
+        run: git clone --depth 1 --branch quattro https://github.com/omacom/omarchy.git "$RUNNER_TEMP/omarchy"
+      - run: scripts/lint-qml.sh "$RUNNER_TEMP/omarchy/shell"
