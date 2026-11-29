@@ -21,7 +21,7 @@ jq -e '.schemaVersion == 1' manifest.json >/dev/null || fail "manifest.json: sch
 
 id=$(jq -r '.id' manifest.json)
 [[ $id =~ ^[a-z0-9]+(-[a-z0-9]+)*(\.[a-z0-9]+(-[a-z0-9]+)*)+$ ]] \
-  || fail "manifest.json: id '$id' must be a lowercase namespaced identifier (e.g. yourname.plugin)"
+  || fail "manifest.json: id '$id' must be a lowercase namespaced identifier (e.g. io.github.yourname.plugin)"
 [[ $id == omarchy.* ]] && fail "manifest.json: the omarchy.* namespace is reserved"
 
 version=$(jq -r '.version' manifest.json)

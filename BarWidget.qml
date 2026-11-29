@@ -9,7 +9,7 @@ import "Model.js" as Model
 //
 // Settings are stored inline in shell.json, and can be set from the popup
 // (left click):
-//   { "id": "shaneanders.fronius", "host": "192.168.1.50", "reservePercent": 5 }
+//   { "id": "io.github.shaneanders.fronius", "host": "192.168.1.50", "reservePercent": 5 }
 //
 // reservePercent is the battery's minimum SOC as set on the inverter, so the
 // discharge estimate counts down to it rather than to 0%. showPercentage
@@ -20,7 +20,7 @@ import "Model.js" as Model
 // as on the built-in power widget.
 BarWidget {
   id: root
-  moduleName: "shaneanders.fronius"
+  moduleName: "io.github.shaneanders.fronius"
 
   readonly property string host: setting("host", "")
   readonly property int pollSeconds: setting("pollSeconds", 30)
@@ -149,7 +149,7 @@ BarWidget {
   }
 
   IpcHandler {
-    target: "shaneanders.fronius"
+    target: "io.github.shaneanders.fronius"
 
     function refresh(): void { root.broadcast("refresh") }
     function open(): void { root.open() }

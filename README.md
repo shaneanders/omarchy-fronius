@@ -39,13 +39,13 @@ counts down to the reserve rather than to 0%.
 To move it in the bar:
 
 ```bash
-omarchy bar move shaneanders.fronius --after omarchy.clock
+omarchy bar move io.github.shaneanders.fronius --after omarchy.clock
 ```
 
 ## Remove
 
 ```bash
-omarchy plugin remove shaneanders.fronius
+omarchy plugin remove io.github.shaneanders.fronius
 ```
 
 ## Usage
@@ -60,7 +60,7 @@ omarchy plugin remove shaneanders.fronius
 From a script or keybinding:
 
 ```bash
-omarchy-shell shaneanders.fronius toggle   # also: open, close, refresh, togglePercentage
+omarchy-shell io.github.shaneanders.fronius toggle   # also: open, close, refresh, togglePercentage
 ```
 
 ## Settings
@@ -69,7 +69,7 @@ Settings are stored in this widget's entry in the bar's `shell.json` and can all
 be edited from the popup, except `pollSeconds`:
 
 ```json
-{ "id": "shaneanders.fronius", "host": "192.168.1.50", "reservePercent": 5, "showPercentage": false, "pollSeconds": 30 }
+{ "id": "io.github.shaneanders.fronius", "host": "192.168.1.50", "reservePercent": 5, "showPercentage": false, "pollSeconds": 30 }
 ```
 
 | Key | Default | Meaning |

@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
-  "id": "shaneanders.fronius",
+  "id": "io.github.shaneanders.fronius",
   "name": "Fronius",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "author": "Shane Anderson",
   "license": "MIT",
   "description": "Read-only Fronius inverter stats",
