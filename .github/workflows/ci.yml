@@ -14,7 +14,7 @@ jobs:
     name: Manifest and layout
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - run: scripts/check-manifest.sh
 
   qmllint:
@@ -27,7 +27,7 @@ jobs:
     steps:
       - name: Install Qt and Quickshell
         run: pacman -Syu --noconfirm --needed git qt6-declarative quickshell
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Fetch the Omarchy shell
         run: git clone --depth 1 --branch quattro https://github.com/omacom/omarchy.git "$RUNNER_TEMP/omarchy"
       - run: scripts/lint-qml.sh "$RUNNER_TEMP/omarchy/shell"
