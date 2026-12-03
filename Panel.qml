@@ -175,14 +175,16 @@ Panel {
     // The bar that plugins are handed has no barSizeFor(), so KeyboardPanel
     // clears only the configured bar size. Where a notch makes the bar
     // thicker on a screen (a MacBook's 3024x1964 panel), the card then sits
-    // up over the bar. Make up the difference from the bar window itself;
-    // it comes to 0 wherever the panel already knows the real thickness.
+    // up over the bar. The shell facade's bar state does know each screen's
+    // thickness, so make up the difference from that. (Not from the bar
+    // window: it spans the whole screen.) It comes to 0 wherever the panel
+    // already knows the real thickness.
     // Remove once omacom/omarchy#18627 (barSizeFor on the plugin facade) ships.
     readonly property real barShortfall: {
-      var w = panel.anchorWindow
-      if (!w) return 0
-      var strip = panel.barPos === "left" || panel.barPos === "right" ? w.width : w.height
-      return Math.max(0, strip - panel.barThickness)
+      var shell = root.bar ? root.bar.shell : null
+      var state = shell ? shell.bar : null
+      if (!state || typeof state.barSizeFor !== "function" || !panel.screen) return 0
+      return Math.max(0, state.barSizeFor(panel.screen.name) - panel.barThickness)
     }
     gap: Style.gapsOut + barShortfall
     contentWidth: panel.fittedContentWidth(Style.space(320))
