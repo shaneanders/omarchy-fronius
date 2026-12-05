@@ -1,5 +1,6 @@
 import QtQuick
 import qs.Commons
+import qs.Commons as Commons
 import qs.Ui
 import "Model.js" as Model
 
@@ -66,7 +67,7 @@ Panel {
     showSettings(false)
   }
 
-  readonly property color foreground: root.bar ? root.bar.foreground : Color.foreground
+  readonly property color foreground: root.bar ? root.bar.foreground : Commons.Color.foreground
   readonly property string fontFamily: root.bar ? root.bar.fontFamily : Style.font.family
   // Latest reading, or null when there isn't a good one to show.
   readonly property var live: hostWidget && hostWidget.error === "" ? hostWidget.state : null
@@ -251,7 +252,7 @@ Panel {
           wrapMode: Text.Wrap
           visible: root.live !== null && root.live.backupMode
           text: "Grid outage: running on backup power"
-          color: root.bar ? root.bar.urgent : Color.urgent
+          color: root.bar ? root.bar.urgent : Commons.Color.urgent
           font.family: root.fontFamily
           font.pixelSize: Style.font.bodySmall
           font.bold: true
